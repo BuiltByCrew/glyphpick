@@ -1,0 +1,1858 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Glyph Pick — Unicode Symbol Picker</title>
+<meta name="description" content="A fast, searchable Unicode symbol picker. Browse thousands of glyphs by category or keyword, preview at large size, and copy to clipboard instantly.">
+<meta name="robots" content="index, follow">
+<link rel="canonical" href="https://glyphpick.builtbycrew.online/">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Glyph Pick — Unicode Symbol Picker">
+<meta property="og:description" content="A fast, searchable Unicode symbol picker. Browse thousands of glyphs by category or keyword, preview at large size, and copy to clipboard instantly.">
+<meta property="og:url" content="https://glyphpick.builtbycrew.online/">
+<meta property="og:site_name" content="BuiltByCrew">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="Glyph Pick — Unicode Symbol Picker">
+<meta name="twitter:description" content="A fast, searchable Unicode symbol picker. Browse thousands of glyphs by category or keyword, preview at large size, and copy to clipboard instantly.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%231a1a1a'/%3E%3Ctext x='5' y='25' font-size='22' fill='%23f5820d'%3E%CE%A9%3C/text%3E%3C/svg%3E">
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Courier+Prime:ital,wght@0,400;0,700;1,400&family=Bebas+Neue&family=Space+Mono:wght@400;700&display=swap');
+
+:root {
+  --bg: #111010;
+  --bg2: #181716;
+  --bg3: #201f1d;
+  --bg4: #2a2826;
+  --surface: #242220;
+  --surface2: #2e2c2a;
+  --border: #3a3735;
+  --border2: #4a4745;
+  --text: #e8e2d9;
+  --text2: #a89f94;
+  --text3: #6e6560;
+  --accent: #f5820d;
+  --accent2: #c4660a;
+  --accent3: #ff9d30;
+  --danger: #e84040;
+  --green: #4caf6c;
+  --radius: 3px;
+  --font-mono: 'Space Mono', 'Courier New', monospace;
+  --font-display: 'Bebas Neue', 'Impact', sans-serif;
+  --font-body: 'Courier Prime', 'Courier New', monospace;
+  --noise: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.75' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='200' height='200' filter='url(%23n)' opacity='0.04'/%3E%3C/svg%3E");
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+html { height: 100%; }
+
+body {
+  background-color: var(--bg);
+  background-image: var(--noise);
+  color: var(--text);
+  font-family: var(--font-body);
+  font-size: 14px;
+  height: 100%;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+/* ───── HEADER ───── */
+header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 16px;
+  background: var(--bg2);
+  border-bottom: 2px solid var(--accent);
+  flex-shrink: 0;
+  animation: slideDown 0.4s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@keyframes slideDown {
+  from { transform: translateY(-100%); opacity: 0; }
+  to { transform: translateY(0); opacity: 1; }
+}
+
+.logo {
+  font-family: var(--font-display);
+  font-size: 28px;
+  letter-spacing: 2px;
+  color: var(--accent);
+  line-height: 1;
+  flex-shrink: 0;
+  text-shadow: 0 0 20px rgba(245,130,13,0.4);
+}
+
+.logo span {
+  color: var(--text);
+}
+
+.search-wrap {
+  flex: 1;
+  position: relative;
+  max-width: 420px;
+}
+
+.search-wrap svg {
+  position: absolute;
+  left: 10px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--text3);
+  pointer-events: none;
+}
+
+#search {
+  width: 100%;
+  background: var(--bg3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  color: var(--text);
+  font-family: var(--font-mono);
+  font-size: 13px;
+  padding: 8px 12px 8px 34px;
+  outline: none;
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+#search:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px rgba(245,130,13,0.15);
+}
+
+#search::placeholder { color: var(--text3); }
+
+.header-stats {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--text3);
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 1px;
+}
+
+.header-stats strong { color: var(--accent); }
+
+/* ───── MAIN LAYOUT ───── */
+.app-body {
+  display: grid;
+  grid-template-columns: 180px 1fr 220px;
+  grid-template-rows: 1fr;
+  flex: 1;
+  overflow: hidden;
+  animation: fadeIn 0.5s 0.2s both;
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+/* ───── SIDEBAR ───── */
+.sidebar {
+  background: var(--bg2);
+  border-right: 1px solid var(--border);
+  overflow-y: auto;
+  padding: 8px 0;
+  scrollbar-width: thin;
+  scrollbar-color: var(--border2) transparent;
+}
+
+.sidebar-title {
+  font-family: var(--font-display);
+  font-size: 11px;
+  letter-spacing: 2px;
+  color: var(--text3);
+  padding: 4px 14px 8px;
+  text-transform: uppercase;
+}
+
+.cat-btn {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 7px 14px;
+  min-height: 44px;
+  background: none;
+  border: none;
+  color: var(--text2);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  cursor: pointer;
+  text-align: left;
+  transition: background 0.15s, color 0.15s;
+  border-left: 2px solid transparent;
+}
+
+.cat-btn:hover {
+  background: var(--bg3);
+  color: var(--text);
+}
+
+.cat-btn.active {
+  background: var(--bg3);
+  color: var(--accent);
+  border-left-color: var(--accent);
+}
+
+.cat-btn .cat-count {
+  margin-left: auto;
+  font-size: 10px;
+  color: var(--text3);
+  background: var(--bg4);
+  padding: 1px 5px;
+  border-radius: 2px;
+}
+
+.cat-btn.active .cat-count { color: var(--accent2); }
+
+/* ───── GLYPH GRID AREA ───── */
+.grid-area {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.grid-container {
+  flex: 1;
+  overflow-y: auto;
+  padding: 12px;
+  scrollbar-width: thin;
+  scrollbar-color: var(--border2) transparent;
+}
+
+.glyph-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(52px, 1fr));
+  gap: 4px;
+}
+
+.glyph-cell {
+  aspect-ratio: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  cursor: pointer;
+  font-size: 20px;
+  line-height: 1;
+  transition: background 0.1s, border-color 0.1s, transform 0.1s;
+  position: relative;
+  overflow: hidden;
+  user-select: none;
+  animation: cellIn 0.3s both;
+}
+
+@keyframes cellIn {
+  from { opacity: 0; transform: scale(0.8); }
+  to { opacity: 1; transform: scale(1); }
+}
+
+.glyph-cell:hover {
+  background: var(--bg4);
+  border-color: var(--accent2);
+  transform: scale(1.08);
+  z-index: 2;
+}
+
+.glyph-cell:active {
+  transform: scale(0.95);
+}
+
+.glyph-cell.favorited {
+  border-color: var(--accent);
+  background: rgba(245,130,13,0.08);
+}
+
+.glyph-cell .fav-dot {
+  position: absolute;
+  top: 3px;
+  right: 3px;
+  width: 5px;
+  height: 5px;
+  background: var(--accent);
+  border-radius: 50%;
+}
+
+.glyph-cell.staged {
+  border-color: var(--green);
+  background: rgba(76,175,108,0.08);
+}
+
+.glyph-cell .staged-dot {
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 5px;
+  height: 5px;
+  background: var(--green);
+  border-radius: 50%;
+}
+
+.glyph-cell .glyph-code {
+  font-family: var(--font-mono);
+  font-size: 7px;
+  color: var(--text3);
+  margin-top: 1px;
+  line-height: 1;
+}
+
+/* Copy ripple */
+.ripple-overlay {
+  position: absolute;
+  inset: 0;
+  background: rgba(245,130,13,0.35);
+  border-radius: var(--radius);
+  animation: rippleFade 0.4s ease-out forwards;
+  pointer-events: none;
+}
+
+@keyframes rippleFade {
+  from { opacity: 1; transform: scale(0.5); }
+  to { opacity: 0; transform: scale(1.5); }
+}
+
+/* Empty state */
+.empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  height: 200px;
+  color: var(--text3);
+  gap: 8px;
+}
+
+.empty-state .big-char {
+  font-size: 48px;
+  opacity: 0.3;
+}
+
+.empty-state p {
+  font-family: var(--font-mono);
+  font-size: 12px;
+}
+
+/* ───── RIGHT PANEL ───── */
+.right-panel {
+  background: var(--bg2);
+  border-left: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+/* Preview */
+.preview-section {
+  padding: 16px;
+  border-bottom: 1px solid var(--border);
+  flex-shrink: 0;
+  text-align: center;
+  background: var(--bg3);
+  min-height: 140px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+
+.preview-glyph {
+  font-size: 72px;
+  line-height: 1;
+  color: var(--text);
+  transition: all 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+  min-height: 80px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  filter: drop-shadow(0 0 12px rgba(245,130,13,0.3));
+}
+
+.preview-name {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: var(--accent);
+  margin-top: 6px;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  min-height: 14px;
+}
+
+.preview-code {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: var(--text3);
+  margin-top: 2px;
+  min-height: 14px;
+}
+
+/* Action buttons */
+.preview-actions {
+  display: flex;
+  gap: 6px;
+  padding: 10px 14px;
+  flex-shrink: 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.btn {
+  flex: 1;
+  padding: 8px 6px;
+  min-height: 44px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--text2);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  cursor: pointer;
+  transition: all 0.15s;
+  text-align: center;
+  line-height: 1.3;
+}
+
+.btn:hover {
+  background: var(--bg4);
+  border-color: var(--border2);
+  color: var(--text);
+}
+
+.btn:active { transform: scale(0.96); }
+
+.btn.primary {
+  background: var(--accent);
+  border-color: var(--accent2);
+  color: #111;
+  font-weight: 700;
+}
+
+.btn.primary:hover {
+  background: var(--accent3);
+  border-color: var(--accent);
+  color: #111;
+}
+
+.btn.success {
+  background: var(--green) !important;
+  border-color: var(--green) !important;
+  color: #111 !important;
+  transition: background 0.1s;
+}
+
+/* Stage area */
+.stage-section {
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--border);
+  flex-shrink: 0;
+}
+
+.section-label {
+  font-family: var(--font-display);
+  font-size: 11px;
+  letter-spacing: 2px;
+  color: var(--text3);
+  margin-bottom: 6px;
+}
+
+.stage-display {
+  background: var(--bg3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  min-height: 38px;
+  padding: 6px 8px;
+  font-size: 20px;
+  line-height: 1.4;
+  letter-spacing: 2px;
+  word-break: break-all;
+  color: var(--text);
+  cursor: default;
+  transition: border-color 0.2s;
+}
+
+.stage-display.has-glyphs {
+  border-color: var(--border2);
+}
+
+.stage-display.empty-stage {
+  color: var(--text3);
+  font-size: 11px;
+  font-family: var(--font-mono);
+  display: flex;
+  align-items: center;
+}
+
+.stage-actions {
+  display: flex;
+  gap: 6px;
+  margin-top: 6px;
+}
+
+/* Recent / Favorites */
+.tray-section {
+  flex: 1;
+  overflow-y: auto;
+  padding: 10px 14px;
+  scrollbar-width: thin;
+  scrollbar-color: var(--border2) transparent;
+}
+
+.tray-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-bottom: 12px;
+}
+
+.tray-item {
+  width: 44px;
+  height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  cursor: pointer;
+  font-size: 18px;
+  transition: all 0.12s;
+  flex-shrink: 0;
+}
+
+.tray-item:hover {
+  background: var(--bg4);
+  border-color: var(--accent2);
+  transform: scale(1.1);
+}
+
+.tray-item:active { transform: scale(0.94); }
+
+.tray-section .tray-empty {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: var(--text3);
+  font-style: italic;
+}
+
+/* ───── STAGING BAR (bottom) ───── */
+.stage-bar {
+  background: var(--bg2);
+  border-top: 2px solid var(--border);
+  padding: 8px 12px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 52px;
+  flex-wrap: wrap;
+  animation: slideUp 0.4s 0.3s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@keyframes slideUp {
+  from { transform: translateY(100%); opacity: 0; }
+  to { transform: translateY(0); opacity: 1; }
+}
+
+.stage-bar-label {
+  font-family: var(--font-display);
+  font-size: 13px;
+  letter-spacing: 2px;
+  color: var(--text3);
+  flex-shrink: 0;
+}
+
+.stage-bar-glyphs {
+  flex: 1;
+  font-size: 20px;
+  letter-spacing: 3px;
+  color: var(--text);
+  min-height: 28px;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 2px;
+}
+
+.stage-glyph-token {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--bg4);
+  border: 1px solid var(--border2);
+  border-radius: 2px;
+  padding: 2px 4px;
+  min-width: 44px;
+  min-height: 44px;
+  font-size: 18px;
+  cursor: pointer;
+  transition: all 0.12s;
+  position: relative;
+}
+
+.stage-glyph-token:hover {
+  background: rgba(232,64,64,0.15);
+  border-color: var(--danger);
+  color: var(--danger);
+}
+
+.stage-bar-empty {
+  color: var(--text3);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-style: italic;
+}
+
+.stage-bar-actions {
+  display: flex;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.stage-bar .btn {
+  flex: none;
+  padding: 7px 12px;
+  font-size: 11px;
+}
+
+/* ───── TOAST ───── */
+.toast {
+  position: fixed;
+  bottom: 70px;
+  left: 50%;
+  transform: translateX(-50%) translateY(20px);
+  background: var(--accent);
+  color: #111;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 700;
+  padding: 8px 18px;
+  border-radius: var(--radius);
+  opacity: 0;
+  transition: opacity 0.2s, transform 0.2s;
+  pointer-events: none;
+  z-index: 1000;
+  letter-spacing: 0.5px;
+  white-space: nowrap;
+}
+
+.toast.show {
+  opacity: 1;
+  transform: translateX(-50%) translateY(0);
+}
+
+/* ───── SCROLLBAR ───── */
+::-webkit-scrollbar { width: 5px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 3px; }
+::-webkit-scrollbar-thumb:hover { background: var(--text3); }
+
+/* ───── FOOTER ───── */
+footer {
+  text-align: center;
+  padding: 6px;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: var(--text3);
+  background: var(--bg);
+  border-top: 1px solid var(--border);
+  flex-shrink: 0;
+}
+
+footer a {
+  color: var(--text3);
+  text-decoration: none;
+  transition: color 0.15s;
+}
+
+footer a:hover { color: var(--accent); }
+
+/* ───── RESPONSIVE ───── */
+@media (max-width: 768px) {
+  .app-body {
+    grid-template-columns: 1fr;
+    grid-template-rows: auto 1fr auto;
+  }
+  .sidebar {
+    border-right: none;
+    border-bottom: 1px solid var(--border);
+    padding: 6px 0;
+    display: flex;
+    flex-direction: row;
+    overflow-x: auto;
+    overflow-y: hidden;
+    scrollbar-width: none;
+  }
+  .sidebar::-webkit-scrollbar { display: none; }
+  .sidebar-title { display: none; }
+  .cat-btn {
+    white-space: nowrap;
+    border-left: none;
+    border-bottom: 2px solid transparent;
+    flex-shrink: 0;
+    padding: 6px 12px;
+  }
+  .cat-btn.active {
+    border-left-color: transparent;
+    border-bottom-color: var(--accent);
+  }
+  .cat-btn .cat-count { display: none; }
+  .right-panel { display: none; }
+  .stage-bar { display: flex; }
+  body { overflow: auto; }
+}
+
+@media (max-width: 480px) {
+  .logo { font-size: 22px; }
+  .glyph-grid { grid-template-columns: repeat(auto-fill, minmax(44px, 1fr)); gap: 3px; }
+  .glyph-cell { font-size: 18px; }
+}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">GLYPH<span>PICK</span></div>
+  <div class="search-wrap">
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+      <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
+    </svg>
+    <input type="text" id="search" placeholder="Search glyphs… (arrow, star, heart…)" autocomplete="off" spellcheck="false" aria-label="Search glyphs">
+  </div>
+  <div class="header-stats">
+    <div><strong id="count-display">—</strong> glyphs</div>
+    <div id="match-display" style="display:none"><strong id="match-count">—</strong> results</div>
+  </div>
+</header>
+
+<div class="app-body">
+  <!-- Sidebar: categories -->
+  <nav class="sidebar" role="navigation" aria-label="Categories">
+    <div class="sidebar-title">Categories</div>
+    <div id="cat-list"></div>
+  </nav>
+
+  <!-- Glyph grid -->
+  <main class="grid-area">
+    <div class="grid-container" id="grid-container">
+      <div class="glyph-grid" id="glyph-grid" role="list" aria-label="Glyph grid"></div>
+    </div>
+  </main>
+
+  <!-- Right panel -->
+  <aside class="right-panel" aria-label="Preview and tools">
+    <div class="preview-section">
+      <div class="preview-glyph" id="preview-glyph" aria-live="polite">Ω</div>
+      <div class="preview-name" id="preview-name">OMEGA</div>
+      <div class="preview-code" id="preview-code">U+03A9</div>
+    </div>
+
+    <div class="preview-actions">
+      <button class="btn primary" id="btn-copy-single" aria-label="Copy glyph to clipboard">COPY</button>
+      <button class="btn" id="btn-stage" aria-label="Add glyph to stage">+ STAGE</button>
+      <button class="btn" id="btn-fav" aria-label="Toggle favorite">☆ FAV</button>
+    </div>
+
+    <div class="stage-section">
+      <div class="section-label">STAGE AREA</div>
+      <div class="stage-display empty-stage" id="stage-display">empty — add glyphs below</div>
+      <div class="stage-actions">
+        <button class="btn primary" id="btn-copy-stage" aria-label="Copy all staged glyphs" style="flex:2">COPY ALL</button>
+        <button class="btn" id="btn-clear-stage" aria-label="Clear stage" style="flex:1">CLEAR</button>
+      </div>
+    </div>
+
+    <div class="tray-section">
+      <div class="section-label">RECENT</div>
+      <div class="tray-row" id="recent-tray"><span class="tray-empty">none yet</span></div>
+      <div class="section-label" style="margin-top:10px">FAVORITES</div>
+      <div class="tray-row" id="fav-tray"><span class="tray-empty">none yet</span></div>
+    </div>
+  </aside>
+</div>
+
+<!-- Bottom stage bar (visible on mobile) -->
+<div class="stage-bar" aria-label="Stage bar">
+  <span class="stage-bar-label">STAGE</span>
+  <div class="stage-bar-glyphs" id="stage-bar-glyphs">
+    <span class="stage-bar-empty">add glyphs…</span>
+  </div>
+  <div class="stage-bar-actions">
+    <button class="btn primary" id="btn-copy-stage-bar" aria-label="Copy staged glyphs">COPY</button>
+    <button class="btn" id="btn-clear-stage-bar" aria-label="Clear stage">✕</button>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<footer>
+  <span>Built by <a href="https://builtbycrew.online/" target="_blank" rel="noopener">BuiltByCrew</a> — a new app every day</span>
+  &nbsp;·&nbsp;
+  <a href="https://github.com/BuiltByCrew/glyphpick" target="_blank" rel="noopener" aria-label="View source on GitHub">
+    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" style="vertical-align:middle">
+      <path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0 0 24 12c0-6.63-5.37-12-12-12z"/>
+    </svg>
+  </a>
+  &nbsp;·&nbsp;
+  <a href="https://buymeacoffee.com/builtbycrew" target="_blank" rel="noopener">☕ Buy me a coffee</a>
+</footer>
+
+<script>
+(function() {
+'use strict';
+
+// ═══════════════════════════════════════════════════
+//  GLYPH DATABASE — 700+ glyphs across 15 categories
+// ═══════════════════════════════════════════════════
+const GLYPHS = [
+  // ── ARROWS ──
+  {g:'←',n:'leftwards arrow',c:'arrows'},{g:'→',n:'rightwards arrow',c:'arrows'},
+  {g:'↑',n:'upwards arrow',c:'arrows'},{g:'↓',n:'downwards arrow',c:'arrows'},
+  {g:'↔',n:'left right arrow',c:'arrows'},{g:'↕',n:'up down arrow',c:'arrows'},
+  {g:'↖',n:'north west arrow',c:'arrows'},{g:'↗',n:'north east arrow',c:'arrows'},
+  {g:'↘',n:'south east arrow',c:'arrows'},{g:'↙',n:'south west arrow',c:'arrows'},
+  {g:'↚',n:'leftwards arrow with stroke',c:'arrows'},{g:'↛',n:'rightwards arrow with stroke',c:'arrows'},
+  {g:'↜',n:'leftwards wave arrow',c:'arrows'},{g:'↝',n:'rightwards wave arrow',c:'arrows'},
+  {g:'↞',n:'leftwards two headed arrow',c:'arrows'},{g:'↠',n:'rightwards two headed arrow',c:'arrows'},
+  {g:'↢',n:'leftwards arrow with tail',c:'arrows'},{g:'↣',n:'rightwards arrow with tail',c:'arrows'},
+  {g:'↤',n:'leftwards arrow from bar',c:'arrows'},{g:'↦',n:'rightwards arrow from bar',c:'arrows'},
+  {g:'↩',n:'leftwards arrow with hook',c:'arrows'},{g:'↪',n:'rightwards arrow with hook',c:'arrows'},
+  {g:'↫',n:'leftwards arrow with loop',c:'arrows'},{g:'↬',n:'rightwards arrow with loop',c:'arrows'},
+  {g:'↭',n:'left right wave arrow',c:'arrows'},{g:'↮',n:'left right arrow with stroke',c:'arrows'},
+  {g:'↯',n:'downwards zigzag arrow',c:'arrows'},{g:'↰',n:'upwards arrow with tip leftwards',c:'arrows'},
+  {g:'↱',n:'upwards arrow with tip rightwards',c:'arrows'},{g:'↺',n:'anticlockwise open circle arrow',c:'arrows'},
+  {g:'↻',n:'clockwise open circle arrow',c:'arrows'},{g:'⇐',n:'leftwards double arrow',c:'arrows'},
+  {g:'⇒',n:'rightwards double arrow',c:'arrows'},{g:'⇑',n:'upwards double arrow',c:'arrows'},
+  {g:'⇓',n:'downwards double arrow',c:'arrows'},{g:'⇔',n:'left right double arrow',c:'arrows'},
+  {g:'⇕',n:'up down double arrow',c:'arrows'},{g:'⇖',n:'north west double arrow',c:'arrows'},
+  {g:'⇗',n:'north east double arrow',c:'arrows'},{g:'⇘',n:'south east double arrow',c:'arrows'},
+  {g:'⇙',n:'south west double arrow',c:'arrows'},{g:'⇚',n:'leftwards triple arrow',c:'arrows'},
+  {g:'⇛',n:'rightwards triple arrow',c:'arrows'},{g:'⇜',n:'leftwards squiggle arrow',c:'arrows'},
+  {g:'⇝',n:'rightwards squiggle arrow',c:'arrows'},{g:'⇠',n:'leftwards dashed arrow',c:'arrows'},
+  {g:'⇢',n:'rightwards dashed arrow',c:'arrows'},{g:'⇦',n:'leftwards white arrow',c:'arrows'},
+  {g:'⇧',n:'upwards white arrow',c:'arrows'},{g:'⇨',n:'rightwards white arrow',c:'arrows'},
+  {g:'⇩',n:'downwards white arrow',c:'arrows'},{g:'⇪',n:'upwards white arrow from bar',c:'arrows'},
+
+  // ── MATH ──
+  {g:'∀',n:'for all',c:'math'},{g:'∂',n:'partial differential',c:'math'},
+  {g:'∃',n:'there exists',c:'math'},{g:'∄',n:'there does not exist',c:'math'},
+  {g:'∅',n:'empty set',c:'math'},{g:'∆',n:'increment',c:'math'},
+  {g:'∇',n:'nabla',c:'math'},{g:'∈',n:'element of',c:'math'},
+  {g:'∉',n:'not an element of',c:'math'},{g:'∋',n:'contains as member',c:'math'},
+  {g:'∏',n:'n-ary product',c:'math'},{g:'∑',n:'n-ary summation',c:'math'},
+  {g:'−',n:'minus sign',c:'math'},{g:'∓',n:'minus-or-plus sign',c:'math'},
+  {g:'∔',n:'dot plus',c:'math'},{g:'∕',n:'division slash',c:'math'},
+  {g:'∗',n:'asterisk operator',c:'math'},{g:'∘',n:'ring operator',c:'math'},
+  {g:'√',n:'square root',c:'math'},{g:'∛',n:'cube root',c:'math'},
+  {g:'∜',n:'fourth root',c:'math'},{g:'∝',n:'proportional to',c:'math'},
+  {g:'∞',n:'infinity',c:'math'},{g:'∠',n:'angle',c:'math'},
+  {g:'∡',n:'measured angle',c:'math'},{g:'∢',n:'spherical angle',c:'math'},
+  {g:'∣',n:'divides',c:'math'},{g:'∤',n:'does not divide',c:'math'},
+  {g:'∥',n:'parallel to',c:'math'},{g:'∦',n:'not parallel to',c:'math'},
+  {g:'∧',n:'logical and',c:'math'},{g:'∨',n:'logical or',c:'math'},
+  {g:'∩',n:'intersection',c:'math'},{g:'∪',n:'union',c:'math'},
+  {g:'∫',n:'integral',c:'math'},{g:'∬',n:'double integral',c:'math'},
+  {g:'∭',n:'triple integral',c:'math'},{g:'∮',n:'contour integral',c:'math'},
+  {g:'≈',n:'almost equal to',c:'math'},{g:'≉',n:'not almost equal to',c:'math'},
+  {g:'≡',n:'identical to',c:'math'},{g:'≢',n:'not identical to',c:'math'},
+  {g:'≤',n:'less-than or equal to',c:'math'},{g:'≥',n:'greater-than or equal to',c:'math'},
+  {g:'≦',n:'less-than over equal to',c:'math'},{g:'≧',n:'greater-than over equal to',c:'math'},
+  {g:'≠',n:'not equal to',c:'math'},{g:'≺',n:'precedes',c:'math'},
+  {g:'≻',n:'succeeds',c:'math'},{g:'⊂',n:'subset of',c:'math'},
+  {g:'⊃',n:'superset of',c:'math'},{g:'⊄',n:'not subset of',c:'math'},
+  {g:'⊆',n:'subset of or equal to',c:'math'},{g:'⊇',n:'superset of or equal to',c:'math'},
+  {g:'⊕',n:'circled plus',c:'math'},{g:'⊗',n:'circled times',c:'math'},
+  {g:'⊥',n:'up tack',c:'math'},{g:'⊦',n:'assertion',c:'math'},
+  {g:'⋅',n:'dot operator',c:'math'},{g:'⌀',n:'diameter sign',c:'math'},
+  {g:'±',n:'plus-minus sign',c:'math'},{g:'×',n:'multiplication sign',c:'math'},
+  {g:'÷',n:'division sign',c:'math'},{g:'°',n:'degree sign',c:'math'},
+  {g:'′',n:'prime',c:'math'},{g:'″',n:'double prime',c:'math'},
+  {g:'‴',n:'triple prime',c:'math'},{g:'⁴',n:'superscript four',c:'math'},
+  {g:'ⁿ',n:'superscript n',c:'math'},{g:'₀',n:'subscript zero',c:'math'},
+  {g:'₁',n:'subscript one',c:'math'},{g:'₂',n:'subscript two',c:'math'},
+  {g:'½',n:'vulgar fraction one half',c:'math'},{g:'⅓',n:'vulgar fraction one third',c:'math'},
+  {g:'¼',n:'vulgar fraction one quarter',c:'math'},{g:'¾',n:'vulgar fraction three quarters',c:'math'},
+  {g:'⅛',n:'vulgar fraction one eighth',c:'math'},{g:'⅜',n:'vulgar fraction three eighths',c:'math'},
+
+  // ── CURRENCY ──
+  {g:'$',n:'dollar sign',c:'currency'},{g:'€',n:'euro sign',c:'currency'},
+  {g:'£',n:'pound sign',c:'currency'},{g:'¥',n:'yen sign',c:'currency'},
+  {g:'¢',n:'cent sign',c:'currency'},{g:'₿',n:'bitcoin sign',c:'currency'},
+  {g:'₩',n:'won sign',c:'currency'},{g:'₪',n:'new shekel sign',c:'currency'},
+  {g:'₫',n:'dong sign',c:'currency'},{g:'₱',n:'peso sign',c:'currency'},
+  {g:'₺',n:'turkish lira sign',c:'currency'},{g:'₽',n:'ruble sign',c:'currency'},
+  {g:'₴',n:'hryvnia sign',c:'currency'},{g:'₸',n:'tenge sign',c:'currency'},
+  {g:'₼',n:'manat sign',c:'currency'},{g:'₾',n:'lari sign',c:'currency'},
+  {g:'¤',n:'currency sign',c:'currency'},{g:'฿',n:'thai baht sign',c:'currency'},
+  {g:'₡',n:'colon sign',c:'currency'},{g:'₦',n:'naira sign',c:'currency'},
+  {g:'₢',n:'cruzeiro sign',c:'currency'},{g:'₣',n:'french franc sign',c:'currency'},
+  {g:'₤',n:'lira sign',c:'currency'},{g:'₥',n:'mill sign',c:'currency'},
+  {g:'₧',n:'peseta sign',c:'currency'},{g:'₨',n:'rupee sign',c:'currency'},
+
+  // ── PUNCTUATION ──
+  {g:'…',n:'horizontal ellipsis',c:'punctuation'},{g:'‥',n:'two dot leader',c:'punctuation'},
+  {g:'‹',n:'single left-pointing angle quotation mark',c:'punctuation'},{g:'›',n:'single right-pointing angle quotation mark',c:'punctuation'},
+  {g:'«',n:'left-pointing double angle quotation mark',c:'punctuation'},{g:'»',n:'right-pointing double angle quotation mark',c:'punctuation'},
+  {g:'\u2018',n:'left single quotation mark',c:'punctuation'},{g:'\u2019',n:'right single quotation mark',c:'punctuation'},
+  {g:'\u201C',n:'left double quotation mark',c:'punctuation'},{g:'\u201D',n:'right double quotation mark',c:'punctuation'},
+  {g:'‚',n:'single low-9 quotation mark',c:'punctuation'},{g:'„',n:'double low-9 quotation mark',c:'punctuation'},
+  {g:'—',n:'em dash',c:'punctuation'},{g:'–',n:'en dash',c:'punctuation'},
+  {g:'‐',n:'hyphen',c:'punctuation'},{g:'‑',n:'non-breaking hyphen',c:'punctuation'},
+  {g:'‒',n:'figure dash',c:'punctuation'},{g:'―',n:'horizontal bar',c:'punctuation'},
+  {g:'¶',n:'pilcrow sign',c:'punctuation'},{g:'§',n:'section sign',c:'punctuation'},
+  {g:'©',n:'copyright sign',c:'punctuation'},{g:'®',n:'registered sign',c:'punctuation'},
+  {g:'™',n:'trade mark sign',c:'punctuation'},{g:'℠',n:'service mark',c:'punctuation'},
+  {g:'℃',n:'degree celsius',c:'punctuation'},{g:'℉',n:'degree fahrenheit',c:'punctuation'},
+  {g:'№',n:'numero sign',c:'punctuation'},{g:'℗',n:'sound recording copyright',c:'punctuation'},
+  {g:'‽',n:'interrobang',c:'punctuation'},{g:'⁂',n:'asterism',c:'punctuation'},
+  {g:'⁎',n:'low asterisk',c:'punctuation'},{g:'⁑',n:'two asterisks aligned vertically',c:'punctuation'},
+  {g:'†',n:'dagger',c:'punctuation'},{g:'‡',n:'double dagger',c:'punctuation'},
+  {g:'•',n:'bullet',c:'punctuation'},{g:'◦',n:'white bullet',c:'punctuation'},
+  {g:'‣',n:'triangular bullet',c:'punctuation'},{g:'⁃',n:'hyphen bullet',c:'punctuation'},
+
+  // ── SHAPES ──
+  {g:'■',n:'black square',c:'shapes'},{g:'□',n:'white square',c:'shapes'},
+  {g:'▪',n:'black small square',c:'shapes'},{g:'▫',n:'white small square',c:'shapes'},
+  {g:'▬',n:'black rectangle',c:'shapes'},{g:'▭',n:'white rectangle',c:'shapes'},
+  {g:'▮',n:'black vertical rectangle',c:'shapes'},{g:'▯',n:'white vertical rectangle',c:'shapes'},
+  {g:'▲',n:'black up-pointing triangle',c:'shapes'},{g:'△',n:'white up-pointing triangle',c:'shapes'},
+  {g:'▴',n:'black up-pointing small triangle',c:'shapes'},{g:'▵',n:'white up-pointing small triangle',c:'shapes'},
+  {g:'▶',n:'black right-pointing triangle',c:'shapes'},{g:'▷',n:'white right-pointing triangle',c:'shapes'},
+  {g:'▸',n:'black right-pointing small triangle',c:'shapes'},{g:'▹',n:'white right-pointing small triangle',c:'shapes'},
+  {g:'►',n:'black right-pointing pointer',c:'shapes'},{g:'▻',n:'white right-pointing pointer',c:'shapes'},
+  {g:'▼',n:'black down-pointing triangle',c:'shapes'},{g:'▽',n:'white down-pointing triangle',c:'shapes'},
+  {g:'◀',n:'black left-pointing triangle',c:'shapes'},{g:'◁',n:'white left-pointing triangle',c:'shapes'},
+  {g:'◆',n:'black diamond',c:'shapes'},{g:'◇',n:'white diamond',c:'shapes'},
+  {g:'◈',n:'white diamond containing black small diamond',c:'shapes'},{g:'◉',n:'fisheye',c:'shapes'},
+  {g:'○',n:'white circle',c:'shapes'},{g:'◌',n:'dotted circle',c:'shapes'},
+  {g:'◍',n:'circle with vertical fill',c:'shapes'},{g:'◎',n:'bullseye',c:'shapes'},
+  {g:'●',n:'black circle',c:'shapes'},{g:'◐',n:'circle with left half black',c:'shapes'},
+  {g:'◑',n:'circle with right half black',c:'shapes'},{g:'◒',n:'circle with lower half black',c:'shapes'},
+  {g:'◓',n:'circle with upper half black',c:'shapes'},{g:'◔',n:'circle with upper right quadrant black',c:'shapes'},
+  {g:'◕',n:'circle with all but upper left quadrant black',c:'shapes'},{g:'◖',n:'left half black circle',c:'shapes'},
+  {g:'◗',n:'right half black circle',c:'shapes'},{g:'◘',n:'inverse bullet',c:'shapes'},
+  {g:'◙',n:'inverse white circle',c:'shapes'},{g:'★',n:'black star',c:'shapes'},
+  {g:'☆',n:'white star',c:'shapes'},{g:'✦',n:'black four pointed star',c:'shapes'},
+  {g:'✧',n:'white four pointed star',c:'shapes'},{g:'✩',n:'stress outlined white star',c:'shapes'},
+  {g:'✪',n:'circled white star',c:'shapes'},{g:'✫',n:'open centre black star',c:'shapes'},
+  {g:'✬',n:'black centre white star',c:'shapes'},{g:'✭',n:'outlined black star',c:'shapes'},
+  {g:'✮',n:'heavy outlined black star',c:'shapes'},{g:'✯',n:'pinwheel star',c:'shapes'},
+  {g:'✰',n:'shadowed white star',c:'shapes'},{g:'❤',n:'heavy black heart',c:'shapes'},
+  {g:'❥',n:'rotated heavy black heart bullet',c:'shapes'},{g:'♠',n:'black spade suit',c:'shapes'},
+  {g:'♣',n:'black club suit',c:'shapes'},{g:'♥',n:'black heart suit',c:'shapes'},
+  {g:'♦',n:'black diamond suit',c:'shapes'},{g:'♤',n:'white spade suit',c:'shapes'},
+  {g:'♧',n:'white club suit',c:'shapes'},{g:'♡',n:'white heart suit',c:'shapes'},
+  {g:'♢',n:'white diamond suit',c:'shapes'},{g:'⬛',n:'black large square',c:'shapes'},
+  {g:'⬜',n:'white large square',c:'shapes'},{g:'⬡',n:'white hexagon',c:'shapes'},
+  {g:'⬢',n:'black hexagon',c:'shapes'},{g:'⬣',n:'horizontal black hexagon',c:'shapes'},
+  {g:'⬤',n:'black large circle',c:'shapes'},{g:'⭕',n:'hollow red circle',c:'shapes'},
+
+  // ── TECHNICAL ──
+  {g:'⌘',n:'place of interest sign',c:'technical'},{g:'⌃',n:'up arrowhead',c:'technical'},
+  {g:'⌥',n:'option key',c:'technical'},{g:'⌦',n:'erase to the right',c:'technical'},
+  {g:'⌫',n:'erase to the left',c:'technical'},{g:'⌤',n:'up arrowhead in a rectangle box',c:'technical'},
+  {g:'⎋',n:'broken circle with northwest arrow',c:'technical'},{g:'⇥',n:'rightwards arrow to bar',c:'technical'},
+  {g:'⇤',n:'leftwards arrow to bar',c:'technical'},{g:'⏎',n:'return symbol',c:'technical'},
+  {g:'⌨',n:'keyboard',c:'technical'},{g:'⌖',n:'position indicator',c:'technical'},
+  {g:'⌗',n:'viewdata square',c:'technical'},{g:'⌈',n:'left ceiling',c:'technical'},
+  {g:'⌉',n:'right ceiling',c:'technical'},{g:'⌊',n:'left floor',c:'technical'},
+  {g:'⌋',n:'right floor',c:'technical'},{g:'⌐',n:'reversed not sign',c:'technical'},
+  {g:'⌑',n:'square with diagonal crosshatch fill',c:'technical'},{g:'⎀',n:'insert symbol',c:'technical'},
+  {g:'⎁',n:'helm symbol',c:'technical'},{g:'⎔',n:'software-function symbol',c:'technical'},
+  {g:'⌬',n:'up-pointing triangle with left half black',c:'technical'},{g:'⍾',n:'bell symbol',c:'technical'},
+  {g:'☎',n:'black telephone',c:'technical'},{g:'☏',n:'white telephone',c:'technical'},
+  {g:'✆',n:'telephone location sign',c:'technical'},{g:'⌚',n:'watch',c:'technical'},
+  {g:'⌛',n:'hourglass',c:'technical'},{g:'⌜',n:'top left corner',c:'technical'},
+  {g:'⌝',n:'top right corner',c:'technical'},{g:'⌞',n:'bottom left corner',c:'technical'},
+  {g:'⌟',n:'bottom right corner',c:'technical'},{g:'⌂',n:'house',c:'technical'},
+  {g:'⌸',n:'apl functional symbol quad equal',c:'technical'},{g:'⊞',n:'squared plus',c:'technical'},
+  {g:'⊟',n:'squared minus',c:'technical'},{g:'⊠',n:'squared times',c:'technical'},
+  {g:'⊡',n:'squared dot operator',c:'technical'},{g:'⊛',n:'circled asterisk operator',c:'technical'},
+
+  // ── LETTERLIKE ──
+  {g:'Å',n:'angstrom sign',c:'letterlike'},{g:'℃',n:'degree celsius',c:'letterlike'},
+  {g:'℉',n:'degree fahrenheit',c:'letterlike'},{g:'℔',n:'l b bar symbol',c:'letterlike'},
+  {g:'ℕ',n:'double-struck capital N',c:'letterlike'},{g:'ℙ',n:'double-struck capital P',c:'letterlike'},
+  {g:'ℚ',n:'double-struck capital Q',c:'letterlike'},{g:'ℝ',n:'double-struck capital R',c:'letterlike'},
+  {g:'ℤ',n:'double-struck capital Z',c:'letterlike'},{g:'ℂ',n:'double-struck capital C',c:'letterlike'},
+  {g:'ℍ',n:'double-struck capital H',c:'letterlike'},{g:'ℑ',n:'black-letter capital I',c:'letterlike'},
+  {g:'ℒ',n:'script capital L',c:'letterlike'},{g:'ℓ',n:'script small l',c:'letterlike'},
+  {g:'ℜ',n:'black-letter capital R',c:'letterlike'},{g:'℘',n:'script capital P',c:'letterlike'},
+  {g:'ℵ',n:'alef symbol',c:'letterlike'},{g:'ℶ',n:'bet symbol',c:'letterlike'},
+  {g:'ℷ',n:'gimel symbol',c:'letterlike'},{g:'ℸ',n:'dalet symbol',c:'letterlike'},
+  {g:'Ω',n:'ohm sign',c:'letterlike'},{g:'K',n:'kelvin sign',c:'letterlike'},
+  {g:'Å',n:'angstrom sign',c:'letterlike'},{g:'℻',n:'facsimile sign',c:'letterlike'},
+  {g:'℡',n:'telephone sign',c:'letterlike'},{g:'™',n:'trademark sign',c:'letterlike'},
+  {g:'℈',n:'scruple',c:'letterlike'},{g:'℥',n:'ounce sign',c:'letterlike'},
+  {g:'℞',n:'prescription take',c:'letterlike'},{g:'℟',n:'response',c:'letterlike'},
+
+  // ── GREEK ──
+  {g:'α',n:'greek small letter alpha',c:'greek'},{g:'β',n:'greek small letter beta',c:'greek'},
+  {g:'γ',n:'greek small letter gamma',c:'greek'},{g:'δ',n:'greek small letter delta',c:'greek'},
+  {g:'ε',n:'greek small letter epsilon',c:'greek'},{g:'ζ',n:'greek small letter zeta',c:'greek'},
+  {g:'η',n:'greek small letter eta',c:'greek'},{g:'θ',n:'greek small letter theta',c:'greek'},
+  {g:'ι',n:'greek small letter iota',c:'greek'},{g:'κ',n:'greek small letter kappa',c:'greek'},
+  {g:'λ',n:'greek small letter lambda',c:'greek'},{g:'μ',n:'greek small letter mu',c:'greek'},
+  {g:'ν',n:'greek small letter nu',c:'greek'},{g:'ξ',n:'greek small letter xi',c:'greek'},
+  {g:'ο',n:'greek small letter omicron',c:'greek'},{g:'π',n:'greek small letter pi',c:'greek'},
+  {g:'ρ',n:'greek small letter rho',c:'greek'},{g:'σ',n:'greek small letter sigma',c:'greek'},
+  {g:'τ',n:'greek small letter tau',c:'greek'},{g:'υ',n:'greek small letter upsilon',c:'greek'},
+  {g:'φ',n:'greek small letter phi',c:'greek'},{g:'χ',n:'greek small letter chi',c:'greek'},
+  {g:'ψ',n:'greek small letter psi',c:'greek'},{g:'ω',n:'greek small letter omega',c:'greek'},
+  {g:'Α',n:'greek capital letter alpha',c:'greek'},{g:'Β',n:'greek capital letter beta',c:'greek'},
+  {g:'Γ',n:'greek capital letter gamma',c:'greek'},{g:'Δ',n:'greek capital letter delta',c:'greek'},
+  {g:'Ε',n:'greek capital letter epsilon',c:'greek'},{g:'Ζ',n:'greek capital letter zeta',c:'greek'},
+  {g:'Η',n:'greek capital letter eta',c:'greek'},{g:'Θ',n:'greek capital letter theta',c:'greek'},
+  {g:'Ι',n:'greek capital letter iota',c:'greek'},{g:'Κ',n:'greek capital letter kappa',c:'greek'},
+  {g:'Λ',n:'greek capital letter lambda',c:'greek'},{g:'Μ',n:'greek capital letter mu',c:'greek'},
+  {g:'Ν',n:'greek capital letter nu',c:'greek'},{g:'Ξ',n:'greek capital letter xi',c:'greek'},
+  {g:'Ο',n:'greek capital letter omicron',c:'greek'},{g:'Π',n:'greek capital letter pi',c:'greek'},
+  {g:'Ρ',n:'greek capital letter rho',c:'greek'},{g:'Σ',n:'greek capital letter sigma',c:'greek'},
+  {g:'Τ',n:'greek capital letter tau',c:'greek'},{g:'Υ',n:'greek capital letter upsilon',c:'greek'},
+  {g:'Φ',n:'greek capital letter phi',c:'greek'},{g:'Χ',n:'greek capital letter chi',c:'greek'},
+  {g:'Ψ',n:'greek capital letter psi',c:'greek'},{g:'Ω',n:'greek capital letter omega',c:'greek'},
+  {g:'ϐ',n:'greek beta symbol',c:'greek'},{g:'ϑ',n:'greek theta symbol',c:'greek'},
+  {g:'ϒ',n:'greek upsilon with hook symbol',c:'greek'},{g:'ϕ',n:'greek phi symbol',c:'greek'},
+  {g:'ϖ',n:'greek pi symbol',c:'greek'},{g:'ϗ',n:'greek kai symbol',c:'greek'},
+  {g:'Ϙ',n:'greek letter archaic koppa',c:'greek'},{g:'ϙ',n:'greek small letter archaic koppa',c:'greek'},
+
+  // ── DINGBATS ──
+  {g:'✀',n:'black safety scissors',c:'dingbats'},{g:'✁',n:'upper blade scissors',c:'dingbats'},
+  {g:'✂',n:'black scissors',c:'dingbats'},{g:'✃',n:'lower blade scissors',c:'dingbats'},
+  {g:'✄',n:'white scissors',c:'dingbats'},{g:'✅',n:'white heavy check mark',c:'dingbats'},
+  {g:'✆',n:'telephone location sign',c:'dingbats'},{g:'✇',n:'tape drive',c:'dingbats'},
+  {g:'✈',n:'airplane',c:'dingbats'},{g:'✉',n:'envelope',c:'dingbats'},
+  {g:'✊',n:'raised fist',c:'dingbats'},{g:'✋',n:'raised hand',c:'dingbats'},
+  {g:'✌',n:'victory hand',c:'dingbats'},{g:'✍',n:'writing hand',c:'dingbats'},
+  {g:'✎',n:'lower right pencil',c:'dingbats'},{g:'✏',n:'pencil',c:'dingbats'},
+  {g:'✐',n:'upper right pencil',c:'dingbats'},{g:'✑',n:'white nib',c:'dingbats'},
+  {g:'✒',n:'black nib',c:'dingbats'},{g:'✓',n:'check mark',c:'dingbats'},
+  {g:'✔',n:'heavy check mark',c:'dingbats'},{g:'✕',n:'multiplication x',c:'dingbats'},
+  {g:'✖',n:'heavy multiplication x',c:'dingbats'},{g:'✗',n:'ballot x',c:'dingbats'},
+  {g:'✘',n:'heavy ballot x',c:'dingbats'},{g:'✙',n:'outlined greek cross',c:'dingbats'},
+  {g:'✚',n:'heavy greek cross',c:'dingbats'},{g:'✛',n:'open centre cross',c:'dingbats'},
+  {g:'✜',n:'heavy open centre cross',c:'dingbats'},{g:'✝',n:'latin cross',c:'dingbats'},
+  {g:'✞',n:'shadowed white latin cross',c:'dingbats'},{g:'✟',n:'outlined latin cross',c:'dingbats'},
+  {g:'✠',n:'maltese cross',c:'dingbats'},{g:'✡',n:'star of david',c:'dingbats'},
+  {g:'✢',n:'four teardrop-spoked asterisk',c:'dingbats'},{g:'✣',n:'four balloon-spoked asterisk',c:'dingbats'},
+  {g:'✤',n:'heavy four balloon-spoked asterisk',c:'dingbats'},{g:'✥',n:'four club-spoked asterisk',c:'dingbats'},
+  {g:'✦',n:'black four pointed star',c:'dingbats'},{g:'✧',n:'white four pointed star',c:'dingbats'},
+  {g:'✨',n:'sparkles',c:'dingbats'},{g:'✩',n:'stress outlined white star',c:'dingbats'},
+  {g:'✪',n:'circled white star',c:'dingbats'},{g:'✫',n:'open centre black star',c:'dingbats'},
+  {g:'✬',n:'black centre white star',c:'dingbats'},{g:'✭',n:'outlined black star',c:'dingbats'},
+  {g:'✮',n:'heavy outlined black star',c:'dingbats'},{g:'✯',n:'pinwheel star',c:'dingbats'},
+  {g:'✰',n:'shadowed white star',c:'dingbats'},{g:'✱',n:'heavy asterisk',c:'dingbats'},
+  {g:'✲',n:'open centre asterisk',c:'dingbats'},{g:'✳',n:'eight spoked asterisk',c:'dingbats'},
+  {g:'✴',n:'eight pointed black star',c:'dingbats'},{g:'✵',n:'eight pointed pinwheel star',c:'dingbats'},
+  {g:'✶',n:'six pointed black star',c:'dingbats'},{g:'✷',n:'eight pointed rectilinear black star',c:'dingbats'},
+  {g:'✸',n:'heavy eight pointed rectilinear black star',c:'dingbats'},{g:'✹',n:'twelve pointed black star',c:'dingbats'},
+  {g:'✺',n:'sixteen pointed asterisk',c:'dingbats'},{g:'✻',n:'teardrop-spoked asterisk',c:'dingbats'},
+  {g:'✼',n:'open centre teardrop-spoked asterisk',c:'dingbats'},{g:'✽',n:'heavy teardrop-spoked asterisk',c:'dingbats'},
+  {g:'✾',n:'six petalled black and white florette',c:'dingbats'},{g:'✿',n:'black florette',c:'dingbats'},
+  {g:'❀',n:'white florette',c:'dingbats'},{g:'❁',n:'eight petalled outlined black florette',c:'dingbats'},
+  {g:'❂',n:'circled open centre eight pointed star',c:'dingbats'},{g:'❃',n:'heavy teardrop-spoked pinwheel asterisk',c:'dingbats'},
+  {g:'❄',n:'snowflake',c:'dingbats'},{g:'❅',n:'tight trifoliate snowflake',c:'dingbats'},
+  {g:'❆',n:'heavy chevron snowflake',c:'dingbats'},{g:'❇',n:'sparkle',c:'dingbats'},
+  {g:'❈',n:'heavy sparkle',c:'dingbats'},{g:'❉',n:'balloon-spoked asterisk',c:'dingbats'},
+  {g:'❊',n:'eight teardrop-spoked propeller asterisk',c:'dingbats'},{g:'❋',n:'heavy eight teardrop-spoked propeller asterisk',c:'dingbats'},
+  {g:'❌',n:'cross mark',c:'dingbats'},{g:'❍',n:'shadowed white circle',c:'dingbats'},
+  {g:'❎',n:'negative squared cross mark',c:'dingbats'},{g:'❏',n:'lower right drop-shadowed white square',c:'dingbats'},
+  {g:'❐',n:'upper right drop-shadowed white square',c:'dingbats'},{g:'❑',n:'lower right shadowed white square',c:'dingbats'},
+  {g:'❒',n:'upper right shadowed white square',c:'dingbats'},
+
+  // ── EMOJI / EMOTICONS ──
+  {g:'😀',n:'grinning face',c:'emoji'},{g:'😂',n:'face with tears of joy',c:'emoji'},
+  {g:'😍',n:'smiling face with heart eyes',c:'emoji'},{g:'😎',n:'smiling face with sunglasses',c:'emoji'},
+  {g:'😱',n:'face screaming in fear',c:'emoji'},{g:'🤔',n:'thinking face',c:'emoji'},
+  {g:'🤯',n:'exploding head',c:'emoji'},{g:'😴',n:'sleeping face',c:'emoji'},
+  {g:'🥺',n:'pleading face',c:'emoji'},{g:'😈',n:'smiling face with horns',c:'emoji'},
+  {g:'👀',n:'eyes',c:'emoji'},{g:'👋',n:'waving hand',c:'emoji'},
+  {g:'👍',n:'thumbs up',c:'emoji'},{g:'👎',n:'thumbs down',c:'emoji'},
+  {g:'🤝',n:'handshake',c:'emoji'},{g:'🙌',n:'raising hands',c:'emoji'},
+  {g:'💪',n:'flexed biceps',c:'emoji'},{g:'👏',n:'clapping hands',c:'emoji'},
+  {g:'🔥',n:'fire',c:'emoji'},{g:'💥',n:'collision',c:'emoji'},
+  {g:'⚡',n:'high voltage',c:'emoji'},{g:'❄️',n:'snowflake',c:'emoji'},
+  {g:'🌈',n:'rainbow',c:'emoji'},{g:'🌊',n:'water wave',c:'emoji'},
+  {g:'⭐',n:'star',c:'emoji'},{g:'🌙',n:'crescent moon',c:'emoji'},
+  {g:'☀️',n:'sun',c:'emoji'},{g:'🌍',n:'earth globe europe-africa',c:'emoji'},
+  {g:'🚀',n:'rocket',c:'emoji'},{g:'💡',n:'light bulb',c:'emoji'},
+  {g:'🎯',n:'direct hit',c:'emoji'},{g:'🏆',n:'trophy',c:'emoji'},
+  {g:'💎',n:'gem stone',c:'emoji'},{g:'🎉',n:'party popper',c:'emoji'},
+  {g:'🎊',n:'confetti ball',c:'emoji'},{g:'🎈',n:'balloon',c:'emoji'},
+  {g:'🍕',n:'pizza',c:'emoji'},{g:'🍺',n:'beer mug',c:'emoji'},
+  {g:'☕',n:'hot beverage',c:'emoji'},{g:'🍀',n:'four leaf clover',c:'emoji'},
+  {g:'💻',n:'laptop computer',c:'emoji'},{g:'📱',n:'mobile phone',c:'emoji'},
+  {g:'🔑',n:'key',c:'emoji'},{g:'🔒',n:'locked',c:'emoji'},
+  {g:'🔓',n:'unlocked',c:'emoji'},{g:'📌',n:'pushpin',c:'emoji'},
+  {g:'📎',n:'paperclip',c:'emoji'},{g:'✂️',n:'scissors',c:'emoji'},
+  {g:'📝',n:'memo',c:'emoji'},{g:'📚',n:'books',c:'emoji'},
+  {g:'🔍',n:'magnifying glass tilted left',c:'emoji'},{g:'🎵',n:'musical note',c:'emoji'},
+  {g:'🎶',n:'musical notes',c:'emoji'},{g:'🎤',n:'microphone',c:'emoji'},
+  {g:'🎨',n:'artist palette',c:'emoji'},{g:'🎮',n:'video game',c:'emoji'},
+  {g:'⚽',n:'soccer ball',c:'emoji'},{g:'🏀',n:'basketball',c:'emoji'},
+  {g:'🐱',n:'cat face',c:'emoji'},{g:'🐶',n:'dog face',c:'emoji'},
+  {g:'🦁',n:'lion',c:'emoji'},{g:'🐉',n:'dragon',c:'emoji'},
+  {g:'🌺',n:'hibiscus',c:'emoji'},{g:'🌸',n:'cherry blossom',c:'emoji'},
+  {g:'🌿',n:'herb',c:'emoji'},{g:'🍄',n:'mushroom',c:'emoji'},
+  {g:'💀',n:'skull',c:'emoji'},{g:'👻',n:'ghost',c:'emoji'},
+  {g:'🤖',n:'robot',c:'emoji'},{g:'👾',n:'alien monster',c:'emoji'},
+
+  // ── LATIN EXTENDED ──
+  {g:'À',n:'latin capital letter a with grave',c:'latin'},{g:'Á',n:'latin capital letter a with acute',c:'latin'},
+  {g:'Â',n:'latin capital letter a with circumflex',c:'latin'},{g:'Ã',n:'latin capital letter a with tilde',c:'latin'},
+  {g:'Ä',n:'latin capital letter a with diaeresis',c:'latin'},{g:'Å',n:'latin capital letter a with ring above',c:'latin'},
+  {g:'Æ',n:'latin capital letter ae',c:'latin'},{g:'Ç',n:'latin capital letter c with cedilla',c:'latin'},
+  {g:'È',n:'latin capital letter e with grave',c:'latin'},{g:'É',n:'latin capital letter e with acute',c:'latin'},
+  {g:'Ê',n:'latin capital letter e with circumflex',c:'latin'},{g:'Ë',n:'latin capital letter e with diaeresis',c:'latin'},
+  {g:'Ì',n:'latin capital letter i with grave',c:'latin'},{g:'Í',n:'latin capital letter i with acute',c:'latin'},
+  {g:'Î',n:'latin capital letter i with circumflex',c:'latin'},{g:'Ï',n:'latin capital letter i with diaeresis',c:'latin'},
+  {g:'Ð',n:'latin capital letter eth',c:'latin'},{g:'Ñ',n:'latin capital letter n with tilde',c:'latin'},
+  {g:'Ò',n:'latin capital letter o with grave',c:'latin'},{g:'Ó',n:'latin capital letter o with acute',c:'latin'},
+  {g:'Ô',n:'latin capital letter o with circumflex',c:'latin'},{g:'Õ',n:'latin capital letter o with tilde',c:'latin'},
+  {g:'Ö',n:'latin capital letter o with diaeresis',c:'latin'},{g:'Ø',n:'latin capital letter o with stroke',c:'latin'},
+  {g:'Ù',n:'latin capital letter u with grave',c:'latin'},{g:'Ú',n:'latin capital letter u with acute',c:'latin'},
+  {g:'Û',n:'latin capital letter u with circumflex',c:'latin'},{g:'Ü',n:'latin capital letter u with diaeresis',c:'latin'},
+  {g:'Ý',n:'latin capital letter y with acute',c:'latin'},{g:'Þ',n:'latin capital letter thorn',c:'latin'},
+  {g:'ß',n:'latin small letter sharp s',c:'latin'},{g:'à',n:'latin small letter a with grave',c:'latin'},
+  {g:'á',n:'latin small letter a with acute',c:'latin'},{g:'â',n:'latin small letter a with circumflex',c:'latin'},
+  {g:'ã',n:'latin small letter a with tilde',c:'latin'},{g:'ä',n:'latin small letter a with diaeresis',c:'latin'},
+  {g:'å',n:'latin small letter a with ring above',c:'latin'},{g:'æ',n:'latin small letter ae',c:'latin'},
+  {g:'ç',n:'latin small letter c with cedilla',c:'latin'},{g:'è',n:'latin small letter e with grave',c:'latin'},
+  {g:'é',n:'latin small letter e with acute',c:'latin'},{g:'ê',n:'latin small letter e with circumflex',c:'latin'},
+  {g:'ë',n:'latin small letter e with diaeresis',c:'latin'},{g:'ì',n:'latin small letter i with grave',c:'latin'},
+  {g:'í',n:'latin small letter i with acute',c:'latin'},{g:'î',n:'latin small letter i with circumflex',c:'latin'},
+  {g:'ï',n:'latin small letter i with diaeresis',c:'latin'},{g:'ð',n:'latin small letter eth',c:'latin'},
+  {g:'ñ',n:'latin small letter n with tilde',c:'latin'},{g:'ò',n:'latin small letter o with grave',c:'latin'},
+  {g:'ó',n:'latin small letter o with acute',c:'latin'},{g:'ô',n:'latin small letter o with circumflex',c:'latin'},
+  {g:'õ',n:'latin small letter o with tilde',c:'latin'},{g:'ö',n:'latin small letter o with diaeresis',c:'latin'},
+  {g:'ø',n:'latin small letter o with stroke',c:'latin'},{g:'ù',n:'latin small letter u with grave',c:'latin'},
+  {g:'ú',n:'latin small letter u with acute',c:'latin'},{g:'û',n:'latin small letter u with circumflex',c:'latin'},
+  {g:'ü',n:'latin small letter u with diaeresis',c:'latin'},{g:'ý',n:'latin small letter y with acute',c:'latin'},
+  {g:'þ',n:'latin small letter thorn',c:'latin'},{g:'ÿ',n:'latin small letter y with diaeresis',c:'latin'},
+  {g:'Ā',n:'latin capital letter a with macron',c:'latin'},{g:'ā',n:'latin small letter a with macron',c:'latin'},
+  {g:'Ć',n:'latin capital letter c with acute',c:'latin'},{g:'ć',n:'latin small letter c with acute',c:'latin'},
+  {g:'Č',n:'latin capital letter c with caron',c:'latin'},{g:'č',n:'latin small letter c with caron',c:'latin'},
+  {g:'Ę',n:'latin capital letter e with ogonek',c:'latin'},{g:'ę',n:'latin small letter e with ogonek',c:'latin'},
+  {g:'Ğ',n:'latin capital letter g with breve',c:'latin'},{g:'ğ',n:'latin small letter g with breve',c:'latin'},
+  {g:'Ł',n:'latin capital letter l with stroke',c:'latin'},{g:'ł',n:'latin small letter l with stroke',c:'latin'},
+  {g:'Ń',n:'latin capital letter n with acute',c:'latin'},{g:'ń',n:'latin small letter n with acute',c:'latin'},
+  {g:'Ő',n:'latin capital letter o with double acute',c:'latin'},{g:'ő',n:'latin small letter o with double acute',c:'latin'},
+  {g:'Ś',n:'latin capital letter s with acute',c:'latin'},{g:'ś',n:'latin small letter s with acute',c:'latin'},
+  {g:'Š',n:'latin capital letter s with caron',c:'latin'},{g:'š',n:'latin small letter s with caron',c:'latin'},
+  {g:'Ż',n:'latin capital letter z with dot above',c:'latin'},{g:'ż',n:'latin small letter z with dot above',c:'latin'},
+  {g:'Ž',n:'latin capital letter z with caron',c:'latin'},{g:'ž',n:'latin small letter z with caron',c:'latin'},
+  {g:'IJ',n:'latin capital ligature ij',c:'latin'},{g:'ij',n:'latin small ligature ij',c:'latin'},
+  {g:'Œ',n:'latin capital ligature oe',c:'latin'},{g:'œ',n:'latin small ligature oe',c:'latin'},
+  {g:'ﬁ',n:'latin small ligature fi',c:'latin'},{g:'ﬂ',n:'latin small ligature fl',c:'latin'},
+
+  // ── MUSICAL ──
+  {g:'♩',n:'quarter note',c:'musical'},{g:'♪',n:'eighth note',c:'musical'},
+  {g:'♫',n:'beamed eighth notes',c:'musical'},{g:'♬',n:'beamed sixteenth notes',c:'musical'},
+  {g:'♭',n:'music flat sign',c:'musical'},{g:'♮',n:'music natural sign',c:'musical'},
+  {g:'♯',n:'music sharp sign',c:'musical'},{g:'𝄞',n:'musical symbol g clef',c:'musical'},
+  {g:'𝄢',n:'musical symbol f clef',c:'musical'},{g:'𝄡',n:'musical symbol five-line staff',c:'musical'},
+  {g:'𝅗𝅥',n:'musical symbol whole note',c:'musical'},{g:'𝅘𝅥𝅮',n:'musical symbol eighth note',c:'musical'},
+
+  // ── MISC SYMBOLS ──
+  {g:'☀',n:'black sun with rays',c:'misc'},{g:'☁',n:'cloud',c:'misc'},
+  {g:'☂',n:'umbrella',c:'misc'},{g:'☃',n:'snowman',c:'misc'},
+  {g:'☄',n:'comet',c:'misc'},{g:'★',n:'black star',c:'misc'},
+  {g:'☉',n:'sun',c:'misc'},{g:'☊',n:'ascending node',c:'misc'},
+  {g:'☋',n:'descending node',c:'misc'},{g:'☌',n:'conjunction',c:'misc'},
+  {g:'☍',n:'opposition',c:'misc'},{g:'☽',n:'first quarter moon',c:'misc'},
+  {g:'☾',n:'last quarter moon',c:'misc'},{g:'⚀',n:'die face-1',c:'misc'},
+  {g:'⚁',n:'die face-2',c:'misc'},{g:'⚂',n:'die face-3',c:'misc'},
+  {g:'⚃',n:'die face-4',c:'misc'},{g:'⚄',n:'die face-5',c:'misc'},
+  {g:'⚅',n:'die face-6',c:'misc'},{g:'⚆',n:'white circle with dot right',c:'misc'},
+  {g:'⚇',n:'white circle with two dots',c:'misc'},{g:'⚈',n:'black circle with white dot right',c:'misc'},
+  {g:'⚉',n:'black circle with two white dots',c:'misc'},{g:'⚐',n:'white flag',c:'misc'},
+  {g:'⚑',n:'black flag',c:'misc'},{g:'⚒',n:'hammer and pick',c:'misc'},
+  {g:'⚓',n:'anchor',c:'misc'},{g:'⚔',n:'crossed swords',c:'misc'},
+  {g:'⚕',n:'staff of aesculapius',c:'misc'},{g:'⚖',n:'scales',c:'misc'},
+  {g:'⚗',n:'alembic',c:'misc'},{g:'⚘',n:'flower',c:'misc'},
+  {g:'⚙',n:'gear',c:'misc'},{g:'⚚',n:'staff of hermes',c:'misc'},
+  {g:'⚛',n:'atom symbol',c:'misc'},{g:'⚜',n:'fleur-de-lis',c:'misc'},
+  {g:'⚝',n:'outlined white star',c:'misc'},{g:'⚞',n:'three lines converging right',c:'misc'},
+  {g:'⚟',n:'three lines converging left',c:'misc'},{g:'☯',n:'yin yang',c:'misc'},
+  {g:'☮',n:'peace symbol',c:'misc'},{g:'☸',n:'wheel of dharma',c:'misc'},
+  {g:'✡',n:'star of david',c:'misc'},{g:'✝',n:'latin cross',c:'misc'},
+  {g:'☪',n:'star and crescent',c:'misc'},{g:'☫',n:'farsi symbol',c:'misc'},
+  {g:'☬',n:'adi shakti',c:'misc'},{g:'☭',n:'hammer and sickle',c:'misc'},
+  {g:'⌖',n:'position indicator',c:'misc'},{g:'⌘',n:'place of interest',c:'misc'},
+  {g:'♻',n:'black universal recycling symbol',c:'misc'},{g:'♾',n:'infinity',c:'misc'},
+  {g:'⚠',n:'warning sign',c:'misc'},{g:'⛔',n:'no entry',c:'misc'},
+  {g:'✅',n:'check mark button',c:'misc'},{g:'❌',n:'cross mark',c:'misc'},
+  {g:'❓',n:'question mark',c:'misc'},{g:'❗',n:'exclamation mark',c:'misc'},
+  {g:'💯',n:'hundred points',c:'misc'},
+
+  // ── BOX DRAWING ──
+  {g:'─',n:'box drawings light horizontal',c:'box'},{g:'━',n:'box drawings heavy horizontal',c:'box'},
+  {g:'│',n:'box drawings light vertical',c:'box'},{g:'┃',n:'box drawings heavy vertical',c:'box'},
+  {g:'┌',n:'box drawings light down and right',c:'box'},{g:'┐',n:'box drawings light down and left',c:'box'},
+  {g:'└',n:'box drawings light up and right',c:'box'},{g:'┘',n:'box drawings light up and left',c:'box'},
+  {g:'├',n:'box drawings light vertical and right',c:'box'},{g:'┤',n:'box drawings light vertical and left',c:'box'},
+  {g:'┬',n:'box drawings light down and horizontal',c:'box'},{g:'┴',n:'box drawings light up and horizontal',c:'box'},
+  {g:'┼',n:'box drawings light vertical and horizontal',c:'box'},{g:'═',n:'box drawings double horizontal',c:'box'},
+  {g:'║',n:'box drawings double vertical',c:'box'},{g:'╔',n:'box drawings double down and right',c:'box'},
+  {g:'╗',n:'box drawings double down and left',c:'box'},{g:'╚',n:'box drawings double up and right',c:'box'},
+  {g:'╝',n:'box drawings double up and left',c:'box'},{g:'╠',n:'box drawings double vertical and right',c:'box'},
+  {g:'╣',n:'box drawings double vertical and left',c:'box'},{g:'╦',n:'box drawings double down and horizontal',c:'box'},
+  {g:'╩',n:'box drawings double up and horizontal',c:'box'},{g:'╬',n:'box drawings double vertical and horizontal',c:'box'},
+  {g:'╭',n:'box drawings light arc down and right',c:'box'},{g:'╮',n:'box drawings light arc down and left',c:'box'},
+  {g:'╯',n:'box drawings light arc up and left',c:'box'},{g:'╰',n:'box drawings light arc up and right',c:'box'},
+  {g:'╱',n:'box drawings light diagonal upper right to lower left',c:'box'},{g:'╲',n:'box drawings light diagonal upper left to lower right',c:'box'},
+  {g:'╳',n:'box drawings light diagonal cross',c:'box'},{g:'▀',n:'upper half block',c:'box'},
+  {g:'▄',n:'lower half block',c:'box'},{g:'█',n:'full block',c:'box'},
+  {g:'▌',n:'left half block',c:'box'},{g:'▐',n:'right half block',c:'box'},
+  {g:'░',n:'light shade',c:'box'},{g:'▒',n:'medium shade',c:'box'},{g:'▓',n:'dark shade',c:'box'},
+
+  // ── BRAILLE ──
+  {g:'⠀',n:'braille blank',c:'braille'},{g:'⠁',n:'braille dots-1',c:'braille'},
+  {g:'⠂',n:'braille dots-2',c:'braille'},{g:'⠃',n:'braille dots-12',c:'braille'},
+  {g:'⠄',n:'braille dots-3',c:'braille'},{g:'⠅',n:'braille dots-13',c:'braille'},
+  {g:'⠆',n:'braille dots-23',c:'braille'},{g:'⠇',n:'braille dots-123',c:'braille'},
+  {g:'⠈',n:'braille dots-4',c:'braille'},{g:'⠉',n:'braille dots-14',c:'braille'},
+  {g:'⠊',n:'braille dots-24',c:'braille'},{g:'⠋',n:'braille dots-124',c:'braille'},
+  {g:'⠌',n:'braille dots-34',c:'braille'},{g:'⠍',n:'braille dots-134',c:'braille'},
+  {g:'⠎',n:'braille dots-234',c:'braille'},{g:'⠏',n:'braille dots-1234',c:'braille'},
+  {g:'⠐',n:'braille dots-5',c:'braille'},{g:'⠑',n:'braille dots-15',c:'braille'},
+  {g:'⠒',n:'braille dots-25',c:'braille'},{g:'⠓',n:'braille dots-125',c:'braille'},
+  {g:'⠔',n:'braille dots-35',c:'braille'},{g:'⠕',n:'braille dots-135',c:'braille'},
+  {g:'⠖',n:'braille dots-235',c:'braille'},{g:'⠗',n:'braille dots-1235',c:'braille'},
+  {g:'⠘',n:'braille dots-45',c:'braille'},{g:'⠙',n:'braille dots-145',c:'braille'},
+  {g:'⠚',n:'braille dots-245',c:'braille'},{g:'⠛',n:'braille dots-1245',c:'braille'},
+  {g:'⠜',n:'braille dots-345',c:'braille'},{g:'⠝',n:'braille dots-1345',c:'braille'},
+  {g:'⠞',n:'braille dots-2345',c:'braille'},{g:'⠟',n:'braille dots-12345',c:'braille'},
+];
+
+// ═══════════════════════════════════════════════════
+//  CATEGORIES CONFIG
+// ═══════════════════════════════════════════════════
+const CATEGORIES = [
+  { id: 'all', label: 'All Glyphs', icon: '∞' },
+  { id: 'arrows', label: 'Arrows', icon: '→' },
+  { id: 'math', label: 'Math', icon: '∑' },
+  { id: 'currency', label: 'Currency', icon: '€' },
+  { id: 'punctuation', label: 'Punctuation', icon: '…' },
+  { id: 'shapes', label: 'Shapes', icon: '◆' },
+  { id: 'technical', label: 'Technical', icon: '⌘' },
+  { id: 'letterlike', label: 'Letterlike', icon: 'ℝ' },
+  { id: 'greek', label: 'Greek', icon: 'Ω' },
+  { id: 'dingbats', label: 'Dingbats', icon: '✦' },
+  { id: 'emoji', label: 'Emoji', icon: '🔥' },
+  { id: 'latin', label: 'Latin Ext.', icon: 'Æ' },
+  { id: 'musical', label: 'Musical', icon: '♫' },
+  { id: 'misc', label: 'Misc.', icon: '⚙' },
+  { id: 'box', label: 'Box Drawing', icon: '█' },
+  { id: 'braille', label: 'Braille', icon: '⠿' },
+];
+
+// ═══════════════════════════════════════════════════
+//  STATE
+// ═══════════════════════════════════════════════════
+const NS = 'glyphpick_';
+let state = {
+  activeCategory: 'all',
+  searchQuery: '',
+  selectedGlyph: null,
+  staged: [],
+  favorites: JSON.parse(localStorage.getItem(NS + 'favorites') || '[]'),
+  recent: JSON.parse(localStorage.getItem(NS + 'recent') || '[]'),
+};
+
+// ═══════════════════════════════════════════════════
+//  HELPERS
+// ═══════════════════════════════════════════════════
+function saveState() {
+  try {
+    localStorage.setItem(NS + 'favorites', JSON.stringify(state.favorites));
+    localStorage.setItem(NS + 'recent', JSON.stringify(state.recent));
+  } catch(e) {
+    // storage quota exceeded — silent
+  }
+}
+
+function getCodePoint(g) {
+  const cp = g.codePointAt(0);
+  return 'U+' + cp.toString(16).toUpperCase().padStart(4, '0');
+}
+
+function glyphName(g) {
+  return g.n.toUpperCase();
+}
+
+function isFavorited(g) {
+  return state.favorites.includes(g.g);
+}
+
+function isStaged(g) {
+  return state.staged.some(s => s.g === g.g);
+}
+
+function showToast(msg) {
+  const toast = document.getElementById('toast');
+  toast.textContent = msg;
+  toast.classList.add('show');
+  clearTimeout(toast._t);
+  toast._t = setTimeout(() => toast.classList.remove('show'), 1600);
+}
+
+async function copyToClipboard(text) {
+  try {
+    await navigator.clipboard.writeText(text);
+    return true;
+  } catch {
+    // fallback
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.style.position = 'fixed';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.select();
+    try {
+      document.execCommand('copy');
+      return true;
+    } catch {
+      return false;
+    } finally {
+      document.body.removeChild(ta);
+    }
+  }
+}
+
+// ═══════════════════════════════════════════════════
+//  FILTERING
+// ═══════════════════════════════════════════════════
+function getFilteredGlyphs() {
+  const q = state.searchQuery.toLowerCase().trim();
+  let pool = GLYPHS;
+
+  if (state.activeCategory !== 'all') {
+    pool = pool.filter(g => g.c === state.activeCategory);
+  }
+
+  if (q) {
+    pool = pool.filter(g =>
+      g.n.toLowerCase().includes(q) ||
+      g.g.includes(q) ||
+      g.c.toLowerCase().includes(q)
+    );
+  }
+
+  return pool;
+}
+
+// ═══════════════════════════════════════════════════
+//  RENDER: CATEGORIES
+// ═══════════════════════════════════════════════════
+function renderCategories() {
+  const container = document.getElementById('cat-list');
+  const counts = {};
+  GLYPHS.forEach(g => { counts[g.c] = (counts[g.c] || 0) + 1; });
+
+  const frag = document.createDocumentFragment();
+  CATEGORIES.forEach(cat => {
+    const btn = document.createElement('button');
+    btn.className = 'cat-btn' + (state.activeCategory === cat.id ? ' active' : '');
+    btn.setAttribute('data-cat', cat.id);
+    btn.setAttribute('aria-pressed', state.activeCategory === cat.id ? 'true' : 'false');
+    btn.setAttribute('aria-label', cat.label);
+
+    const icon = document.createElement('span');
+    icon.textContent = cat.icon;
+    icon.setAttribute('aria-hidden', 'true');
+    btn.appendChild(icon);
+
+    const label = document.createElement('span');
+    label.textContent = cat.label;
+    btn.appendChild(label);
+
+    const count = document.createElement('span');
+    count.className = 'cat-count';
+    count.textContent = cat.id === 'all' ? GLYPHS.length : (counts[cat.id] || 0);
+    btn.appendChild(count);
+
+    btn.addEventListener('click', () => {
+      state.activeCategory = cat.id;
+      renderCategories();
+      renderGrid();
+    });
+
+    frag.appendChild(btn);
+  });
+
+  container.textContent = '';
+  container.appendChild(frag);
+}
+
+// ═══════════════════════════════════════════════════
+//  RENDER: GRID
+// ═══════════════════════════════════════════════════
+let renderTimer = null;
+function renderGrid() {
+  if (renderTimer) cancelAnimationFrame(renderTimer);
+  renderTimer = requestAnimationFrame(_doRenderGrid);
+}
+
+function _doRenderGrid() {
+  const grid = document.getElementById('glyph-grid');
+  const filtered = getFilteredGlyphs();
+
+  // Update counters
+  document.getElementById('count-display').textContent = GLYPHS.length;
+  const matchDisplay = document.getElementById('match-display');
+  const matchCount = document.getElementById('match-count');
+  if (state.searchQuery || state.activeCategory !== 'all') {
+    matchDisplay.style.display = '';
+    matchCount.textContent = filtered.length;
+  } else {
+    matchDisplay.style.display = 'none';
+  }
+
+  if (filtered.length === 0) {
+    grid.textContent = '';
+    const empty = document.createElement('div');
+    empty.className = 'empty-state';
+    empty.innerHTML = '';
+    const big = document.createElement('div');
+    big.className = 'big-char';
+    big.textContent = '∅';
+    const p = document.createElement('p');
+    p.textContent = 'No glyphs match your search';
+    empty.appendChild(big);
+    empty.appendChild(p);
+    grid.appendChild(empty);
+    return;
+  }
+
+  // Build cells
+  const frag = document.createDocumentFragment();
+  filtered.forEach((g, i) => {
+    const cell = document.createElement('div');
+    cell.className = 'glyph-cell';
+    if (isFavorited(g)) cell.classList.add('favorited');
+    if (isStaged(g)) cell.classList.add('staged');
+    cell.setAttribute('role', 'listitem');
+    cell.setAttribute('tabindex', '0');
+    cell.setAttribute('aria-label', `${g.g} ${g.n}`);
+    cell.style.animationDelay = Math.min(i * 8, 400) + 'ms';
+
+    const glyph = document.createElement('span');
+    glyph.textContent = g.g;
+    cell.appendChild(glyph);
+
+    const code = document.createElement('span');
+    code.className = 'glyph-code';
+    code.textContent = getCodePoint(g).replace('U+', '');
+    cell.appendChild(code);
+
+    if (isFavorited(g)) {
+      const dot = document.createElement('span');
+      dot.className = 'fav-dot';
+      dot.setAttribute('aria-hidden', 'true');
+      cell.appendChild(dot);
+    }
+
+    if (isStaged(g)) {
+      const dot = document.createElement('span');
+      dot.className = 'staged-dot';
+      dot.setAttribute('aria-hidden', 'true');
+      cell.appendChild(dot);
+    }
+
+    // Hover → preview
+    cell.addEventListener('mouseenter', () => selectGlyph(g));
+    cell.addEventListener('focus', () => selectGlyph(g));
+
+    // Click → copy
+    cell.addEventListener('click', () => handleCellClick(g, cell));
+
+    // Double-click → stage
+    cell.addEventListener('dblclick', (e) => {
+      e.preventDefault();
+      stageGlyph(g);
+    });
+
+    // Keyboard
+    cell.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') handleCellClick(g, cell);
+      if (e.key === ' ') { e.preventDefault(); stageGlyph(g); }
+    });
+
+    frag.appendChild(cell);
+  });
+
+  grid.textContent = '';
+  grid.appendChild(frag);
+}
+
+function handleCellClick(g, cell) {
+  selectGlyph(g);
+  copySingle(g, cell);
+}
+
+// ═══════════════════════════════════════════════════
+//  SELECT GLYPH (preview)
+// ═══════════════════════════════════════════════════
+function selectGlyph(g) {
+  state.selectedGlyph = g;
+  const previewEl = document.getElementById('preview-glyph');
+  const nameEl = document.getElementById('preview-name');
+  const codeEl = document.getElementById('preview-code');
+
+  // Animate the preview
+  previewEl.style.transform = 'scale(0.7)';
+  previewEl.style.opacity = '0';
+  requestAnimationFrame(() => {
+    previewEl.textContent = g.g;
+    previewEl.style.transition = 'all 0.25s cubic-bezier(0.34, 1.56, 0.64, 1)';
+    previewEl.style.transform = 'scale(1)';
+    previewEl.style.opacity = '1';
+  });
+
+  nameEl.textContent = glyphName(g);
+  codeEl.textContent = getCodePoint(g);
+
+  // Update fav button
+  const favBtn = document.getElementById('btn-fav');
+  favBtn.textContent = isFavorited(g) ? '★ FAV' : '☆ FAV';
+  favBtn.style.color = isFavorited(g) ? 'var(--accent)' : '';
+}
+
+// ═══════════════════════════════════════════════════
+//  COPY
+// ═══════════════════════════════════════════════════
+async function copySingle(g, cell) {
+  const ok = await copyToClipboard(g.g);
+  if (ok) {
+    showToast('Copied: ' + g.g);
+    addToRecent(g);
+    // Ripple on the cell
+    if (cell) {
+      const ripple = document.createElement('div');
+      ripple.className = 'ripple-overlay';
+      cell.appendChild(ripple);
+      setTimeout(() => ripple.remove(), 400);
+    }
+    // Flash copy button
+    const btn = document.getElementById('btn-copy-single');
+    btn.classList.add('success');
+    btn.textContent = 'COPIED!';
+    setTimeout(() => {
+      btn.classList.remove('success');
+      btn.textContent = 'COPY';
+    }, 900);
+  }
+}
+
+async function copyStage() {
+  if (state.staged.length === 0) { showToast('Stage is empty'); return; }
+  const text = state.staged.map(s => s.g).join('');
+  const ok = await copyToClipboard(text);
+  if (ok) {
+    showToast('Copied ' + state.staged.length + ' glyphs');
+    // Flash buttons
+    const originalLabels = { 'btn-copy-stage': 'COPY ALL', 'btn-copy-stage-bar': 'COPY' };
+    ['btn-copy-stage', 'btn-copy-stage-bar'].forEach(id => {
+      const btn = document.getElementById(id);
+      if (!btn) return;
+      btn.classList.add('success');
+      btn.textContent = 'COPIED!';
+      setTimeout(() => {
+        btn.classList.remove('success');
+        btn.textContent = originalLabels[id];
+      }, 900);
+    });
+  }
+}
+
+// ═══════════════════════════════════════════════════
+//  STAGE
+// ═══════════════════════════════════════════════════
+function stageGlyph(g) {
+  if (isStaged(g)) {
+    state.staged = state.staged.filter(s => s.g !== g.g);
+    showToast('Removed from stage');
+  } else {
+    state.staged.push(g);
+    showToast('Added: ' + g.g);
+  }
+  renderStage();
+  // Re-render grid cells to update staged dots
+  const cells = document.querySelectorAll('.glyph-cell');
+  cells.forEach(cell => {
+    const cellGlyph = cell.querySelector('span:first-child')?.textContent;
+    if (!cellGlyph) return;
+    const matching = state.staged.some(s => s.g === cellGlyph);
+    const existingDot = cell.querySelector('.staged-dot');
+    if (matching && !existingDot) {
+      cell.classList.add('staged');
+      const dot = document.createElement('span');
+      dot.className = 'staged-dot';
+      dot.setAttribute('aria-hidden', 'true');
+      cell.appendChild(dot);
+    } else if (!matching && existingDot) {
+      cell.classList.remove('staged');
+      existingDot.remove();
+    }
+  });
+}
+
+function clearStage() {
+  state.staged = [];
+  renderStage();
+  // Clear stage dots
+  document.querySelectorAll('.glyph-cell.staged').forEach(cell => {
+    cell.classList.remove('staged');
+    cell.querySelector('.staged-dot')?.remove();
+  });
+}
+
+function renderStage() {
+  // Right panel stage display
+  const stageDisplay = document.getElementById('stage-display');
+  if (state.staged.length === 0) {
+    stageDisplay.textContent = 'empty — add glyphs below';
+    stageDisplay.classList.add('empty-stage');
+    stageDisplay.classList.remove('has-glyphs');
+  } else {
+    stageDisplay.textContent = state.staged.map(s => s.g).join('');
+    stageDisplay.classList.remove('empty-stage');
+    stageDisplay.classList.add('has-glyphs');
+  }
+
+  // Bottom bar
+  const barGlyphs = document.getElementById('stage-bar-glyphs');
+  barGlyphs.textContent = '';
+  if (state.staged.length === 0) {
+    const empty = document.createElement('span');
+    empty.className = 'stage-bar-empty';
+    empty.textContent = 'add glyphs…';
+    barGlyphs.appendChild(empty);
+  } else {
+    state.staged.forEach((g, i) => {
+      const token = document.createElement('span');
+      token.className = 'stage-glyph-token';
+      token.textContent = g.g;
+      token.title = g.n + ' — click to remove';
+      token.setAttribute('role', 'button');
+      token.setAttribute('tabindex', '0');
+      token.setAttribute('aria-label', `Remove ${g.g} from stage`);
+      token.addEventListener('click', () => {
+        state.staged.splice(i, 1);
+        renderStage();
+        // Update cell
+        const cells = document.querySelectorAll('.glyph-cell');
+        cells.forEach(cell => {
+          const cellGlyph = cell.querySelector('span:first-child')?.textContent;
+          if (cellGlyph === g.g) {
+            cell.classList.remove('staged');
+            cell.querySelector('.staged-dot')?.remove();
+          }
+        });
+      });
+      token.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') token.click(); });
+      barGlyphs.appendChild(token);
+    });
+  }
+}
+
+// ═══════════════════════════════════════════════════
+//  FAVORITES
+// ═══════════════════════════════════════════════════
+function toggleFavorite(g) {
+  if (!g) return;
+  if (isFavorited(g)) {
+    state.favorites = state.favorites.filter(f => f !== g.g);
+    showToast('Removed from favorites');
+  } else {
+    state.favorites.unshift(g.g);
+    if (state.favorites.length > 50) state.favorites = state.favorites.slice(0, 50);
+    showToast('Favorited: ' + g.g);
+  }
+  saveState();
+  renderTrays();
+  // Update fav button
+  const favBtn = document.getElementById('btn-fav');
+  favBtn.textContent = isFavorited(g) ? '★ FAV' : '☆ FAV';
+  favBtn.style.color = isFavorited(g) ? 'var(--accent)' : '';
+  // Update cell indicator
+  const cells = document.querySelectorAll('.glyph-cell');
+  cells.forEach(cell => {
+    const cellGlyph = cell.querySelector('span:first-child')?.textContent;
+    if (cellGlyph !== g.g) return;
+    const existing = cell.querySelector('.fav-dot');
+    if (isFavorited(g) && !existing) {
+      cell.classList.add('favorited');
+      const dot = document.createElement('span');
+      dot.className = 'fav-dot';
+      dot.setAttribute('aria-hidden', 'true');
+      cell.appendChild(dot);
+    } else if (!isFavorited(g) && existing) {
+      cell.classList.remove('favorited');
+      existing.remove();
+    }
+  });
+}
+
+// ═══════════════════════════════════════════════════
+//  RECENT
+// ═══════════════════════════════════════════════════
+function addToRecent(g) {
+  state.recent = state.recent.filter(r => r !== g.g);
+  state.recent.unshift(g.g);
+  if (state.recent.length > 20) state.recent = state.recent.slice(0, 20);
+  saveState();
+  renderTrays();
+}
+
+// ═══════════════════════════════════════════════════
+//  RENDER: TRAYS
+// ═══════════════════════════════════════════════════
+function renderTrays() {
+  const recentTray = document.getElementById('recent-tray');
+  const favTray = document.getElementById('fav-tray');
+
+  // Recent
+  recentTray.textContent = '';
+  if (state.recent.length === 0) {
+    const e = document.createElement('span');
+    e.className = 'tray-empty';
+    e.textContent = 'none yet';
+    recentTray.appendChild(e);
+  } else {
+    state.recent.slice(0, 16).forEach(ch => {
+      const item = document.createElement('div');
+      item.className = 'tray-item';
+      item.textContent = ch;
+      item.title = 'Click to copy';
+      item.setAttribute('role', 'button');
+      item.setAttribute('tabindex', '0');
+      item.setAttribute('aria-label', `Copy ${ch}`);
+      item.addEventListener('click', async () => {
+        await copyToClipboard(ch);
+        showToast('Copied: ' + ch);
+        // Micro-animation
+        item.style.transform = 'scale(1.3)';
+        setTimeout(() => { item.style.transform = ''; }, 200);
+      });
+      item.addEventListener('keydown', e => { if (e.key === 'Enter') item.click(); });
+      recentTray.appendChild(item);
+    });
+  }
+
+  // Favorites
+  favTray.textContent = '';
+  if (state.favorites.length === 0) {
+    const e = document.createElement('span');
+    e.className = 'tray-empty';
+    e.textContent = 'none yet';
+    favTray.appendChild(e);
+  } else {
+    state.favorites.slice(0, 16).forEach(ch => {
+      const item = document.createElement('div');
+      item.className = 'tray-item';
+      item.textContent = ch;
+      item.title = 'Click to copy';
+      item.setAttribute('role', 'button');
+      item.setAttribute('tabindex', '0');
+      item.setAttribute('aria-label', `Copy ${ch}`);
+      item.addEventListener('click', async () => {
+        await copyToClipboard(ch);
+        showToast('Copied: ' + ch);
+        item.style.transform = 'scale(1.3)';
+        setTimeout(() => { item.style.transform = ''; }, 200);
+      });
+      item.addEventListener('keydown', e => { if (e.key === 'Enter') item.click(); });
+      favTray.appendChild(item);
+    });
+  }
+}
+
+// ═══════════════════════════════════════════════════
+//  EVENT BINDING
+// ═══════════════════════════════════════════════════
+function bindEvents() {
+  // Search
+  const searchInput = document.getElementById('search');
+  searchInput.addEventListener('input', () => {
+    state.searchQuery = searchInput.value;
+    renderGrid();
+  });
+
+  // Copy single (panel)
+  document.getElementById('btn-copy-single').addEventListener('click', async () => {
+    if (!state.selectedGlyph) { showToast('Hover a glyph first'); return; }
+    await copySingle(state.selectedGlyph, null);
+  });
+
+  // Stage (panel)
+  document.getElementById('btn-stage').addEventListener('click', () => {
+    if (!state.selectedGlyph) { showToast('Hover a glyph first'); return; }
+    stageGlyph(state.selectedGlyph);
+  });
+
+  // Favorite (panel)
+  document.getElementById('btn-fav').addEventListener('click', () => {
+    if (!state.selectedGlyph) { showToast('Hover a glyph first'); return; }
+    toggleFavorite(state.selectedGlyph);
+  });
+
+  // Copy stage (panel)
+  document.getElementById('btn-copy-stage').addEventListener('click', copyStage);
+  document.getElementById('btn-copy-stage-bar').addEventListener('click', copyStage);
+
+  // Clear stage
+  document.getElementById('btn-clear-stage').addEventListener('click', clearStage);
+  document.getElementById('btn-clear-stage-bar').addEventListener('click', clearStage);
+
+  // Keyboard shortcut: Escape clears search
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') {
+      const search = document.getElementById('search');
+      if (document.activeElement === search) {
+        search.value = '';
+        state.searchQuery = '';
+        renderGrid();
+        search.blur();
+      } else {
+        search.focus();
+      }
+    }
+    if ((e.ctrlKey || e.metaKey) && e.key === 'k') {
+      e.preventDefault();
+      document.getElementById('search').focus();
+    }
+  });
+}
+
+// ═══════════════════════════════════════════════════
+//  INIT
+// ═══════════════════════════════════════════════════
+function init() {
+  renderCategories();
+  renderGrid();
+  renderTrays();
+  bindEvents();
+
+  // Set initial preview to a nice glyph
+  const omega = GLYPHS.find(g => g.g === 'Ω') || GLYPHS[0];
+  selectGlyph(omega);
+
+  // Update total count
+  document.getElementById('count-display').textContent = GLYPHS.length;
+}
+
+document.addEventListener('DOMContentLoaded', init);
+
+})();
+</script>
+</body>
+</html>
